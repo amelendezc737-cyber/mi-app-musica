@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1db954" />
+  <link rel="manifest" href="./manifest.json" />
   <title>PulseStream - Tu App Musical</title>
   <style>
     * {
@@ -160,6 +162,18 @@
       border-radius: 14px;
       padding: 6px 10px;
       font-size: 12px;
+    }
+    textarea.respaldo-box {
+      width: 100%;
+      min-height: 110px;
+      background: #121212;
+      color: #e5e5e5;
+      border: 1px solid #333333;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      font-family: monospace;
+      margin-top: 8px;
     }
     .cancion {
       display: flex;
@@ -360,7 +374,6 @@
       accent-color: #1db954;
       cursor: pointer;
     }
-    /* Modal / Vista Reproductor Expandido */
     .modal-player {
       display: none;
       position: fixed;
@@ -418,7 +431,7 @@
   <header>
     <div class="marca">
       <span>PulseStream</span>
-      <span class="badge">TABS + EQ + LISTAS PRO</span>
+      <span class="badge">PWA + BACKUP JSON</span>
     </div>
     <button class="secundario" onclick="abrirModalPlayer()">Pantalla completa</button>
   </header>
@@ -477,7 +490,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: BIBLIOTECA + AJUSTES PRO -->
+    <!-- TAB 3: BIBLIOTECA + AJUSTES PRO + RESPALDO JSON -->
     <section id="tab-biblioteca" class="vista-tab">
       <div class="panel-pro">
         <span>Temporizador:</span>
@@ -504,6 +517,24 @@
           <option value="bass">Graves +</option>
           <option value="bright">Voces / Brillo</option>
         </select>
+      </div>
+
+      <div class="seccion-externa">
+        <div class="cabecera-seccion">
+          <h4 style="margin:0;">Respaldo de Playlists y Favoritos (JSON)</h4>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="secundario" onclick="exportarRespaldo()">Exportar JSON</button>
+            <button onclick="importarRespaldo()">Importar JSON</button>
+          </div>
+        </div>
+        <div id="estado-respaldo" style="font-size: 12px; color: #b3b3b3;">
+          Exporta para guardar o copiar tus datos, o pega un JSON aquí para restaurarlos.
+        </div>
+        <textarea
+          id="box-respaldo"
+          class="respaldo-box"
+          placeholder='Aquí aparecerá tu respaldo JSON al exportar, o pega un respaldo JSON aquí para importar...'
+        ></textarea>
       </div>
 
       <h3>Tu Biblioteca</h3>
@@ -616,6 +647,12 @@
   <audio id="reproductor" crossorigin="anonymous"></audio>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     const bibliotecaInicial = [
       {
         id: 'pista-1',
@@ -658,6 +695,8 @@
     const inputNuevaPlaylist = document.getElementById('input-nueva-playlist');
     const chipsPlaylistsEl = document.getElementById('chips-playlists');
     const contenedorPlaylistActiva = document.getElementById('contenedor-playlist-activa');
+    const boxRespaldo = document.getElementById('box-respaldo');
+    const estadoRespaldo = document.getElementById('estado-respaldo');
     const tituloEl = document.getElementById('titulo-actual');
     const artistaEl = document.getElementById('artista-actual');
     const estadoEl = document.getElementById('estado-actual');
@@ -706,10 +745,54 @@
     let intervaloTimer = null;
     let segundosRestantesTimer = 0;
 
-    // Web Audio EQ opcional
     let audioCtx = null;
     let filtroEq = null;
     let eqConectado = false;
+
+    function exportarRespaldo() {
+      const payload = {
+        app: 'PulseStream',
+        version: 1,
+        fecha: new Date().toISOString(),
+        favoritos,
+        playlists,
+        historialReciente
+      };
+      const textoJson = JSON.stringify(payload, null, 2);
+      boxRespaldo.value = textoJson;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textoJson).catch(() => {});
+      }
+      estadoRespaldo.textContent = 'Respaldo JSON generado (y copiado si tu navegador lo permite).';
+    }
+
+    function importarRespaldo() {
+      const raw = boxRespaldo.value.trim();
+      if (!raw) {
+        estadoRespaldo.textContent = 'Pega primero un JSON válido en el cuadro de texto.';
+        return;
+      }
+      try {
+        const datos = JSON.parse(raw);
+        if (Array.isArray(datos.favoritos)) {
+          favoritos = datos.favoritos;
+          guardarFavoritos();
+        }
+        if (Array.isArray(datos.playlists) && datos.playlists.length > 0) {
+          playlists = datos.playlists;
+          playlistActivaId = playlists[0]?.id || null;
+          guardarPlaylists();
+        }
+        if (Array.isArray(datos.historialReciente)) {
+          historialReciente = datos.historialReciente.slice(0, 10);
+          guardarHistorial();
+        }
+        refrescarVistas();
+        estadoRespaldo.textContent = 'Respaldo importado y guardado correctamente.';
+      } catch (e) {
+        estadoRespaldo.textContent = 'El texto no es un JSON válido.';
+      }
+    }
 
     function configurarAudioCtxSiPosible() {
       if (eqConectado) return;
@@ -727,7 +810,7 @@
         eqConectado = true;
         cambiarEcualizador();
       } catch (e) {
-        // Si una fuente externa bloquea CORS en Web Audio, sigue reproduciendo normal
+        // Continúa normal si la fuente externa bloquea Web Audio
       }
     }
 
