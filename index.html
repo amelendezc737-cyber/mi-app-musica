@@ -208,24 +208,24 @@
 <body>
   <header>
     <span>PulseStream</span>
-    <span class="badge">AUDIUS + ITUNES PRO</span>
+    <span class="badge">DISCOGRAFÍA + PRO</span>
   </header>
 
   <div class="lista">
     <div class="seccion-externa">
-      <h4>Explorar catálogo externo (Audius + respaldo iTunes)</h4>
+      <h4>Buscar por artista o canción (Audius + iTunes)</h4>
       <div class="barra-biblioteca" style="margin-bottom: 8px;">
         <input
           type="text"
           id="input-audius"
           class="buscador"
-          placeholder="Escribe canción, artista o género..."
+          placeholder="Escribe el nombre de un artista o canción..."
           onkeydown="if(event.key==='Enter') buscarEnAudius()"
         />
         <button onclick="buscarEnAudius()">Buscar</button>
       </div>
       <div id="estado-audius" style="font-size: 12px; color: #b3b3b3; margin-bottom: 8px;">
-        Busca una pista para cargar resultados reales.
+        Escribe un artista para cargar múltiples pistas.
       </div>
       <div id="contenedor-audius"></div>
     </div>
@@ -360,58 +360,74 @@
     async function buscarEnAudius() {
       const consulta = inputAudius.value.trim();
       if (!consulta) {
-        estadoAudius.textContent = 'Escribe un término antes de buscar.';
+        estadoAudius.textContent = 'Escribe el nombre de un artista o canción.';
         return;
       }
-      estadoAudius.textContent = 'Buscando pistas...';
+      const qMin = consulta.toLowerCase();
+      estadoAudius.textContent = 'Buscando catálogo del artista...';
       contenedorAudius.innerHTML = '';
 
-      try {
-        const urlAudius = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(consulta)}&app_name=PulseStream`;
-        const resp = await fetch(urlAudius);
-        const json = await resp.json();
-        const tracks = Array.isArray(json.data) ? json.data.slice(0, 8) : [];
+      let combinados = [];
 
-        if (tracks.length > 0) {
-          resultadosAudius = tracks.map((t) => ({
-            id: `audius-${t.id}`,
-            titulo: t.title || 'Sin título',
-            detalle: `${t.user?.name || 'Artista'} • Audius`,
-            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=PulseStream`
-          }));
-          estadoAudius.textContent = `Mostrando ${resultadosAudius.length} resultados de Audius:`;
-          renderizarAudius();
-          return;
-        }
-      } catch (err) {
-        // Si Audius falla, pasa automáticamente al respaldo de iTunes
-      }
-
+      // 1. Buscar en iTunes pidiendo hasta 35 resultados y filtrando por coincidencia de artista
       try {
-        const urlItunes = `https://itunes.apple.com/search?term=${encodeURIComponent(consulta)}&media=music&limit=8`;
+        const urlItunes = `https://itunes.apple.com/search?term=${encodeURIComponent(consulta)}&media=music&entity=song&limit=35`;
         const respItunes = await fetch(urlItunes);
         const dataItunes = await respItunes.json();
         const items = Array.isArray(dataItunes.results)
           ? dataItunes.results.filter((r) => r.previewUrl)
           : [];
 
-        resultadosAudius = items.map((r, idx) => ({
-          id: `itunes-${r.trackId || idx}`,
-          titulo: r.trackName || 'Sin título',
-          detalle: `${r.artistName || 'Artista'} • Vista previa iTunes`,
-          url: r.previewUrl
-        }));
+        const delArtista = items.filter((r) =>
+          (r.artistName || '').toLowerCase().includes(qMin)
+        );
+        const listaItunes = delArtista.length > 0 ? delArtista : items;
 
-        if (resultadosAudius.length === 0) {
-          estadoAudius.textContent = 'No se encontraron pistas para esa búsqueda.';
-          return;
-        }
-
-        estadoAudius.textContent = `Mostrando ${resultadosAudius.length} pistas (respaldo iTunes):`;
-        renderizarAudius();
+        combinados = combinados.concat(
+          listaItunes.slice(0, 20).map((r, idx) => ({
+            id: `itunes-${r.trackId || idx}`,
+            titulo: r.trackName || 'Sin título',
+            detalle: `${r.artistName || 'Artista'} • Vista previa iTunes`,
+            url: r.previewUrl
+          }))
+        );
       } catch (err) {
-        estadoAudius.textContent = 'No se pudo conectar al catálogo externo.';
+        // Si iTunes no responde, continuamos con Audius
       }
+
+      // 2. Buscar también en Audius hasta 15 pistas
+      try {
+        const urlAudius = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(consulta)}&app_name=PulseStream`;
+        const resp = await fetch(urlAudius);
+        const json = await resp.json();
+        const tracks = Array.isArray(json.data) ? json.data : [];
+
+        const tracksArtista = tracks.filter((t) =>
+          (t.user?.name || '').toLowerCase().includes(qMin)
+        );
+        const listaAudius = tracksArtista.length > 0 ? tracksArtista : tracks;
+
+        combinados = combinados.concat(
+          listaAudius.slice(0, 15).map((t) => ({
+            id: `audius-${t.id}`,
+            titulo: t.title || 'Sin título',
+            detalle: `${t.user?.name || 'Artista'} • Audius`,
+            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=PulseStream`
+          }))
+        );
+      } catch (err) {
+        // Si Audius falla, mantenemos lo encontrado en iTunes
+      }
+
+      resultadosAudius = combinados;
+
+      if (resultadosAudius.length === 0) {
+        estadoAudius.textContent = 'No se encontraron pistas para esa búsqueda.';
+        return;
+      }
+
+      estadoAudius.textContent = `Mostrando ${resultadosAudius.length} pistas encontradas:`;
+      renderizarAudius();
     }
 
     function renderizarAudius() {
