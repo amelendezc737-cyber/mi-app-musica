@@ -13,31 +13,73 @@
       font-family: Arial, sans-serif;
       background-color: #121212;
       color: #ffffff;
-      padding-bottom: 225px;
+      padding-bottom: 235px;
     }
     header {
       background: #181818;
-      padding: 16px;
+      padding: 14px 16px;
       font-size: 20px;
       font-weight: bold;
       border-bottom: 1px solid #282828;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .badge {
       background: #1db954;
       color: #000000;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
       padding: 3px 8px;
       border-radius: 12px;
     }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px;
+      background: #151515;
+      border-bottom: 1px solid #242424;
+      overflow-x: auto;
+      position: sticky;
+      top: 53px;
+      z-index: 19;
+    }
+    .tab-btn {
+      background: #222222;
+      color: #d4d4d4;
+      border: 1px solid #303030;
+      padding: 7px 13px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.activa {
+      background: #1db954;
+      color: #000000;
+      border-color: #1db954;
+    }
     .lista {
       padding: 16px;
-      max-width: 740px;
+      max-width: 760px;
       margin: 0 auto;
+    }
+    .vista-tab {
+      display: none;
+    }
+    .vista-tab.activa {
+      display: block;
     }
     .barra-biblioteca {
       display: flex;
@@ -47,7 +89,7 @@
     }
     .buscador {
       flex: 1;
-      min-width: 180px;
+      min-width: 170px;
       padding: 9px 12px;
       border-radius: 20px;
       border: 1px solid #333333;
@@ -81,6 +123,14 @@
       margin: 0 0 8px 0;
       font-size: 14px;
       color: #1db954;
+    }
+    .cabecera-seccion {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
     }
     .chips-playlists {
       display: flex;
@@ -185,8 +235,10 @@
     .acciones-pista {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     button {
       background: #1db954;
@@ -201,7 +253,7 @@
     button.secundario {
       background: #2a2a2a;
       color: #ffffff;
-      padding: 8px 10px;
+      padding: 7px 10px;
       font-size: 12px;
     }
     button.activo {
@@ -227,6 +279,7 @@
       background: #181818;
       border-top: 1px solid #282828;
       padding: 10px 14px 14px;
+      z-index: 30;
     }
     .player-top {
       display: flex;
@@ -237,8 +290,16 @@
     .ahora-sonando {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ahora-izq {
+      display: flex;
+      align-items: center;
       gap: 12px;
       min-width: 0;
+      flex: 1;
     }
     .ahora-textos {
       min-width: 0;
@@ -266,7 +327,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
       width: 100%;
     }
@@ -299,118 +360,212 @@
       accent-color: #1db954;
       cursor: pointer;
     }
+    /* Modal / Vista Reproductor Expandido */
+    .modal-player {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #1f3a29 0%, #121212 55%);
+      z-index: 50;
+      padding: 20px 18px 28px;
+      overflow-y: auto;
+    }
+    .modal-player.abierto {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .modal-cabecera {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-cuerpo {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .portada-xl {
+      width: 220px;
+      height: 220px;
+      border-radius: 14px;
+      object-fit: cover;
+      margin: 0 auto 18px;
+      background: linear-gradient(135deg, #1db954, #14532d);
+      color: #000000;
+      font-weight: bold;
+      font-size: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .modal-titulo {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .modal-artista {
+      font-size: 14px;
+      color: #cccccc;
+      margin-bottom: 18px;
+    }
   </style>
 </head>
 <body>
   <header>
-    <span>PulseStream</span>
-    <span class="badge">COLA + HISTORIAL + CONTINUA</span>
+    <div class="marca">
+      <span>PulseStream</span>
+      <span class="badge">TABS + EQ + LISTAS PRO</span>
+    </div>
+    <button class="secundario" onclick="abrirModalPlayer()">Pantalla completa</button>
   </header>
 
+  <nav class="nav-tabs">
+    <button class="tab-btn activa" data-tab="explorar" onclick="cambiarTab('explorar')">Explorar</button>
+    <button class="tab-btn" data-tab="playlists" onclick="cambiarTab('playlists')">Playlists</button>
+    <button class="tab-btn" data-tab="biblioteca" onclick="cambiarTab('biblioteca')">Biblioteca</button>
+    <button class="tab-btn" data-tab="cola" onclick="cambiarTab('cola')">Cola y Recientes</button>
+  </nav>
+
   <div class="lista">
-    <div class="seccion-externa">
-      <h4>Explorar catálogo completo (Audius + Internet Archive)</h4>
-      <div class="barra-biblioteca" style="margin-bottom: 8px;">
+    <!-- TAB 1: EXPLORAR -->
+    <section id="tab-explorar" class="vista-tab activa">
+      <div class="seccion-externa">
+        <h4>Explorar catálogo completo (Audius + Internet Archive)</h4>
+        <div class="barra-biblioteca" style="margin-bottom: 8px;">
+          <input
+            type="text"
+            id="input-audius"
+            class="buscador"
+            placeholder="Escribe artista, género o tema..."
+            onkeydown="if(event.key==='Enter') buscarEnAudius()"
+          />
+          <button onclick="buscarEnAudius()">Buscar</button>
+        </div>
+        <div id="estado-audius" style="font-size: 12px; color: #b3b3b3; margin-bottom: 8px;">
+          Busca una pista para cargar resultados completos.
+        </div>
+        <div id="contenedor-audius"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PLAYLISTS -->
+    <section id="tab-playlists" class="vista-tab">
+      <div class="seccion-externa">
+        <div class="cabecera-seccion">
+          <h4 style="margin:0;">Tus Playlists</h4>
+          <div style="display:flex; gap:6px;">
+            <button class="secundario" onclick="renombrarPlaylistActiva()">Renombrar</button>
+            <button onclick="reproducirPlaylistActiva()">Reproducir todo</button>
+          </div>
+        </div>
+        <div class="barra-biblioteca" style="margin-bottom: 10px;">
+          <input
+            type="text"
+            id="input-nueva-playlist"
+            class="buscador"
+            placeholder="Nueva playlist (ej. Entreno, Chill)..."
+            onkeydown="if(event.key==='Enter') crearPlaylist()"
+          />
+          <button onclick="crearPlaylist()">+ Crear</button>
+        </div>
+        <div id="chips-playlists" class="chips-playlists"></div>
+        <div id="contenedor-playlist-activa"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BIBLIOTECA + AJUSTES PRO -->
+    <section id="tab-biblioteca" class="vista-tab">
+      <div class="panel-pro">
+        <span>Temporizador:</span>
+        <select id="select-timer" onchange="configurarTemporizador()">
+          <option value="0">Apagado</option>
+          <option value="1">1 min (prueba)</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <span id="texto-timer">Sin temporizador</span>
+
+        <span>Velocidad:</span>
+        <select id="select-velocidad" onchange="cambiarVelocidad()">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+
+        <span>EQ:</span>
+        <select id="select-eq" onchange="cambiarEcualizador()">
+          <option value="normal" selected>Normal</option>
+          <option value="bass">Graves +</option>
+          <option value="bright">Voces / Brillo</option>
+        </select>
+      </div>
+
+      <h3>Tu Biblioteca</h3>
+
+      <div class="barra-biblioteca">
         <input
           type="text"
-          id="input-audius"
+          id="input-busqueda"
           class="buscador"
-          placeholder="Escribe artista, género o tema..."
-          onkeydown="if(event.key==='Enter') buscarEnAudius()"
+          placeholder="Filtrar tu biblioteca..."
+          oninput="actualizarFiltro()"
         />
-        <button onclick="buscarEnAudius()">Buscar</button>
+        <button class="secundario" id="btn-solo-favs" onclick="alternarSoloFavoritos()">
+          Favoritos
+        </button>
       </div>
-      <div id="estado-audius" style="font-size: 12px; color: #b3b3b3; margin-bottom: 8px;">
-        Busca una pista para cargar resultados completos.
+
+      <div id="contenedor-canciones"></div>
+    </section>
+
+    <!-- TAB 4: COLA Y RECIENTES -->
+    <section id="tab-cola" class="vista-tab">
+      <div class="seccion-externa">
+        <div class="cabecera-seccion">
+          <h4 id="titulo-cola" style="margin:0;">Cola de reproducción</h4>
+          <button class="secundario" id="btn-toggle-cola" onclick="alternarVistaCola()">Ocultar</button>
+        </div>
+        <div id="contenedor-cola"></div>
       </div>
-      <div id="contenedor-audius"></div>
-    </div>
 
-    <div class="seccion-externa">
-      <h4>Tus Playlists</h4>
-      <div class="barra-biblioteca" style="margin-bottom: 10px;">
-        <input
-          type="text"
-          id="input-nueva-playlist"
-          class="buscador"
-          placeholder="Nueva playlist (ej. Entreno, Chill)..."
-          onkeydown="if(event.key==='Enter') crearPlaylist()"
-        />
-        <button onclick="crearPlaylist()">+ Crear</button>
+      <div class="seccion-externa">
+        <div class="cabecera-seccion">
+          <h4 style="margin:0;">Escuchado recientemente</h4>
+          <button class="secundario" onclick="limpiarHistorial()">Limpiar</button>
+        </div>
+        <div id="contenedor-historial"></div>
       </div>
-      <div id="chips-playlists" class="chips-playlists"></div>
-      <div id="contenedor-playlist-activa"></div>
-    </div>
-
-    <div class="seccion-externa">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-        <h4 id="titulo-cola" style="margin:0;">Cola de reproducción (A continuación)</h4>
-        <button class="secundario" id="btn-toggle-cola" onclick="alternarVistaCola()">Ocultar</button>
-      </div>
-      <div id="contenedor-cola"></div>
-    </div>
-
-    <div class="seccion-externa">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-        <h4 style="margin:0;">Escuchado recientemente</h4>
-        <button class="secundario" onclick="limpiarHistorial()">Limpiar</button>
-      </div>
-      <div id="contenedor-historial"></div>
-    </div>
-
-    <h3>Tu Biblioteca</h3>
-
-    <div class="barra-biblioteca">
-      <input
-        type="text"
-        id="input-busqueda"
-        class="buscador"
-        placeholder="Filtrar tu biblioteca..."
-        oninput="actualizarFiltro()"
-      />
-      <button class="secundario" id="btn-solo-favs" onclick="alternarSoloFavoritos()">
-        Favoritos
-      </button>
-    </div>
-
-    <div class="panel-pro">
-      <span>Temporizador:</span>
-      <select id="select-timer" onchange="configurarTemporizador()">
-        <option value="0">Apagado</option>
-        <option value="1">1 min (prueba)</option>
-        <option value="15">15 min</option>
-        <option value="30">30 min</option>
-        <option value="60">60 min</option>
-      </select>
-      <span id="texto-timer">Sin temporizador</span>
-
-      <span style="margin-left:auto;">Velocidad:</span>
-      <select id="select-velocidad" onchange="cambiarVelocidad()">
-        <option value="0.75">0.75x</option>
-        <option value="1" selected>1.0x</option>
-        <option value="1.25">1.25x</option>
-        <option value="1.5">1.5x</option>
-      </select>
-    </div>
-
-    <div id="contenedor-canciones"></div>
+    </section>
   </div>
 
+  <!-- REPRODUCTOR INFERIOR FIJO -->
   <div class="player">
     <div class="player-top">
       <div class="ahora-sonando">
-        <div id="portada-player" class="portada-grande">PS</div>
-        <div class="ahora-textos">
-          <div id="titulo-actual"><strong>Ninguna pista seleccionada</strong></div>
-          <div id="artista-actual">Selecciona una canción para empezar</div>
-          <div class="estado" id="estado-actual">Listo para reproducir</div>
+        <div class="ahora-izq">
+          <div id="portada-player" class="portada-grande">PS</div>
+          <div class="ahora-textos">
+            <div id="titulo-actual"><strong>Ninguna pista seleccionada</strong></div>
+            <div id="artista-actual">Selecciona una canción para empezar</div>
+            <div class="estado" id="estado-actual">Listo para reproducir</div>
+          </div>
         </div>
+        <button class="secundario" onclick="abrirModalPlayer()">Expandir</button>
       </div>
+
       <div class="controles">
         <button class="secundario" id="btn-shuffle" onclick="alternarShuffle()">Aleat</button>
+        <button class="secundario" onclick="saltarSegundos(-10)">-10s</button>
         <button class="secundario" id="btn-prev" onclick="pistaAnterior()">Ant</button>
         <button id="btn-play" onclick="alternarPlay()">Play</button>
         <button class="secundario" id="btn-next" onclick="siguientePista(true)">Sig</button>
+        <button class="secundario" onclick="saltarSegundos(10)">+10s</button>
         <button class="secundario" id="btn-repeat" onclick="alternarRepeat()">Rep</button>
       </div>
     </div>
@@ -430,7 +585,35 @@
     </div>
   </div>
 
-  <audio id="reproductor"></audio>
+  <!-- VISTA EXPANDIDA TIPO SPOTIFY -->
+  <div id="modal-player" class="modal-player">
+    <div class="modal-cabecera">
+      <span class="badge">SONANDO AHORA</span>
+      <button class="secundario" onclick="cerrarModalPlayer()">Cerrar ✕</button>
+    </div>
+    <div class="modal-cuerpo">
+      <div id="portada-modal" class="portada-xl">PS</div>
+      <div id="modal-titulo" class="modal-titulo">Ninguna pista seleccionada</div>
+      <div id="modal-artista" class="modal-artista">Elige una canción para comenzar</div>
+
+      <div class="progreso-fila">
+        <span id="modal-tiempo-actual">0:00</span>
+        <input type="range" id="modal-barra-progreso" min="0" max="100" value="0" step="0.1" />
+        <span id="modal-tiempo-total">0:00</span>
+      </div>
+
+      <div class="controles" style="justify-content:center; gap:10px; margin-top:14px;">
+        <button class="secundario" onclick="saltarSegundos(-10)">-10s</button>
+        <button class="secundario" onclick="pistaAnterior()">Ant</button>
+        <button id="modal-btn-play" onclick="alternarPlay()" style="padding:10px 20px; font-size:15px;">Play</button>
+        <button class="secundario" onclick="siguientePista(true)">Sig</button>
+        <button class="secundario" onclick="saltarSegundos(10)">+10s</button>
+      </div>
+    </div>
+    <div></div>
+  </div>
+
+  <audio id="reproductor" crossorigin="anonymous"></audio>
 
   <script>
     const bibliotecaInicial = [
@@ -475,7 +658,6 @@
     const inputNuevaPlaylist = document.getElementById('input-nueva-playlist');
     const chipsPlaylistsEl = document.getElementById('chips-playlists');
     const contenedorPlaylistActiva = document.getElementById('contenedor-playlist-activa');
-    const portadaPlayerEl = document.getElementById('portada-player');
     const tituloEl = document.getElementById('titulo-actual');
     const artistaEl = document.getElementById('artista-actual');
     const estadoEl = document.getElementById('estado-actual');
@@ -492,13 +674,20 @@
     const selectTimer = document.getElementById('select-timer');
     const textoTimerEl = document.getElementById('texto-timer');
     const selectVelocidad = document.getElementById('select-velocidad');
+    const selectEq = document.getElementById('select-eq');
+
+    const modalPlayer = document.getElementById('modal-player');
+    const modalTitulo = document.getElementById('modal-titulo');
+    const modalArtista = document.getElementById('modal-artista');
+    const modalBtnPlay = document.getElementById('modal-btn-play');
+    const modalBarra = document.getElementById('modal-barra-progreso');
+    const modalTiempoActual = document.getElementById('modal-tiempo-actual');
+    const modalTiempoTotal = document.getElementById('modal-tiempo-total');
 
     let favoritos = JSON.parse(localStorage.getItem('pulsestream_favs') || '[]');
     let playlists = JSON.parse(localStorage.getItem('pulsestream_playlists') || '[]');
     if (!Array.isArray(playlists) || playlists.length === 0) {
-      playlists = [
-        { id: 'pl-favoritas', nombre: 'Mis Favoritas', pistas: [] }
-      ];
+      playlists = [{ id: 'pl-favoritas', nombre: 'Mis Favoritas', pistas: [] }];
       guardarPlaylists();
     }
     let playlistActivaId = playlists[0]?.id || null;
@@ -516,6 +705,92 @@
     let arrastrandoBarra = false;
     let intervaloTimer = null;
     let segundosRestantesTimer = 0;
+
+    // Web Audio EQ opcional
+    let audioCtx = null;
+    let filtroEq = null;
+    let eqConectado = false;
+
+    function configurarAudioCtxSiPosible() {
+      if (eqConectado) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+        const fuente = audioCtx.createMediaElementSource(audio);
+        filtroEq = audioCtx.createBiquadFilter();
+        filtroEq.type = 'lowshelf';
+        filtroEq.frequency.value = 180;
+        filtroEq.gain.value = 0;
+        fuente.connect(filtroEq);
+        filtroEq.connect(audioCtx.destination);
+        eqConectado = true;
+        cambiarEcualizador();
+      } catch (e) {
+        // Si una fuente externa bloquea CORS en Web Audio, sigue reproduciendo normal
+      }
+    }
+
+    function cambiarEcualizador() {
+      if (!filtroEq || !audioCtx) return;
+      const modo = selectEq.value;
+      if (modo === 'bass') {
+        filtroEq.type = 'lowshelf';
+        filtroEq.frequency.value = 180;
+        filtroEq.gain.value = 8;
+      } else if (modo === 'bright') {
+        filtroEq.type = 'highshelf';
+        filtroEq.frequency.value = 2400;
+        filtroEq.gain.value = 6;
+      } else {
+        filtroEq.type = 'lowshelf';
+        filtroEq.frequency.value = 180;
+        filtroEq.gain.value = 0;
+      }
+    }
+
+    function saltarSegundos(delta) {
+      if (!audio.src || !Number.isFinite(audio.duration)) return;
+      const nuevoTiempo = Math.max(0, Math.min(audio.duration, (audio.currentTime || 0) + delta));
+      audio.currentTime = nuevoTiempo;
+    }
+
+    function cambiarTab(nombreTab) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('activa', btn.dataset.tab === nombreTab);
+      });
+      document.querySelectorAll('.vista-tab').forEach((sec) => {
+        sec.classList.toggle('activa', sec.id === `tab-${nombreTab}`);
+      });
+    }
+
+    function abrirModalPlayer() {
+      modalPlayer.classList.add('abierto');
+      sincronizarModal();
+    }
+
+    function cerrarModalPlayer() {
+      modalPlayer.classList.remove('abierto');
+    }
+
+    function sincronizarModal() {
+      const actualModalPortada = document.getElementById('portada-modal');
+      const iniciales = obtenerIniciales(pistaActualObj?.titulo || pistaActualObj?.artista || 'PS');
+      if (actualModalPortada) {
+        if (pistaActualObj && pistaActualObj.cover) {
+          actualModalPortada.outerHTML = `<img id="portada-modal" src="${pistaActualObj.cover}" alt="Portada" class="portada-xl" onerror="this.outerHTML='<div id=\\'portada-modal\\' class=\\'portada-xl\\'>${iniciales}</div>'" />`;
+        } else {
+          actualModalPortada.outerHTML = `<div id="portada-modal" class="portada-xl">${iniciales}</div>`;
+        }
+      }
+      modalTitulo.textContent = pistaActualObj ? pistaActualObj.titulo : 'Ninguna pista seleccionada';
+      modalArtista.textContent = pistaActualObj ? (pistaActualObj.artista || pistaActualObj.detalle || 'Artista') : 'Elige una canción para comenzar';
+      modalBtnPlay.textContent = !audio.paused && pistaActualObj ? 'Pausa' : 'Play';
+      modalTiempoActual.textContent = tiempoActualEl.textContent;
+      modalTiempoTotal.textContent = tiempoTotalEl.textContent;
+      modalBarra.max = barra.max;
+      modalBarra.value = barra.value;
+    }
 
     function guardarPlaylists() {
       localStorage.setItem('pulsestream_playlists', JSON.stringify(playlists));
@@ -582,6 +857,34 @@
       renderizarCola();
     }
 
+    function moverEnCola(indice, direccion) {
+      const destino = indice + direccion;
+      if (destino < 0 || destino >= colaActiva.length) return;
+      const copia = [...colaActiva];
+      const temp = copia[indice];
+      copia[indice] = copia[destino];
+      copia[destino] = temp;
+
+      if (indiceActual === indice) {
+        indiceActual = destino;
+      } else if (indiceActual === destino) {
+        indiceActual = indice;
+      }
+      colaActiva = copia;
+      renderizarCola();
+    }
+
+    function quitarDeCola(indice) {
+      if (indice < 0 || indice >= colaActiva.length) return;
+      colaActiva.splice(indice, 1);
+      if (indice < indiceActual) {
+        indiceActual -= 1;
+      } else if (indice === indiceActual) {
+        indiceActual = -1;
+      }
+      renderizarCola();
+    }
+
     function renderizarCola() {
       tituloColaEl.textContent = `Cola de reproducción (${colaActiva.length} pistas)`;
       if (!colaVisible) {
@@ -607,7 +910,10 @@
             </div>
           </div>
           <div class="acciones-pista">
+            <button class="secundario" onclick="moverEnCola(${i}, -1)" title="Subir">▲</button>
+            <button class="secundario" onclick="moverEnCola(${i}, 1)" title="Bajar">▼</button>
             <button onclick="reproducirDesdeLista(colaActiva, ${i})">${esActual && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+            <button class="secundario" onclick="quitarDeCola(${i})" title="Quitar">✕</button>
           </div>
         `;
         contenedorCola.appendChild(fila);
@@ -656,6 +962,22 @@
       inputNuevaPlaylist.value = '';
       guardarPlaylists();
       renderizarPlaylists();
+    }
+
+    function renombrarPlaylistActiva() {
+      const activa = playlists.find((x) => x.id === playlistActivaId);
+      if (!activa) return;
+      const nuevoNombre = prompt('Nuevo nombre para la playlist:', activa.nombre);
+      if (!nuevoNombre || !nuevoNombre.trim()) return;
+      activa.nombre = nuevoNombre.trim();
+      guardarPlaylists();
+      renderizarPlaylists();
+    }
+
+    function reproducirPlaylistActiva() {
+      const activa = playlists.find((x) => x.id === playlistActivaId);
+      if (!activa || activa.pistas.length === 0) return;
+      reproducirDesdeLista(activa.pistas, 0);
     }
 
     function seleccionarPlaylist(id) {
@@ -845,6 +1167,7 @@
       renderizarPlaylists();
       renderizarCola();
       renderizarHistorial();
+      sincronizarModal();
     }
 
     function reproducirDesdeLista(lista, i) {
@@ -1017,6 +1340,10 @@
     }
 
     function alternarPlay() {
+      configurarAudioCtxSiPosible();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       if (!pistaActualObj || !audio.src) {
         reproducirDesdeLista(bibliotecaInicial, 0);
         return;
@@ -1075,26 +1402,44 @@
 
     audio.addEventListener('loadedmetadata', () => {
       barra.max = audio.duration || 100;
+      modalBarra.max = barra.max;
       tiempoTotalEl.textContent = formatearTiempo(audio.duration);
+      modalTiempoTotal.textContent = tiempoTotalEl.textContent;
     });
 
     audio.addEventListener('timeupdate', () => {
       if (!arrastrandoBarra) {
         barra.value = audio.currentTime || 0;
+        modalBarra.value = barra.value;
       }
       tiempoActualEl.textContent = formatearTiempo(audio.currentTime);
+      modalTiempoActual.textContent = tiempoActualEl.textContent;
       if (audio.duration) {
         tiempoTotalEl.textContent = formatearTiempo(audio.duration);
+        modalTiempoTotal.textContent = tiempoTotalEl.textContent;
       }
     });
 
     barra.addEventListener('input', () => {
       arrastrandoBarra = true;
       tiempoActualEl.textContent = formatearTiempo(barra.value);
+      modalTiempoActual.textContent = tiempoActualEl.textContent;
     });
 
     barra.addEventListener('change', () => {
       audio.currentTime = Number(barra.value);
+      arrastrandoBarra = false;
+    });
+
+    modalBarra.addEventListener('input', () => {
+      arrastrandoBarra = true;
+      barra.value = modalBarra.value;
+      tiempoActualEl.textContent = formatearTiempo(modalBarra.value);
+      modalTiempoActual.textContent = tiempoActualEl.textContent;
+    });
+
+    modalBarra.addEventListener('change', () => {
+      audio.currentTime = Number(modalBarra.value);
       arrastrandoBarra = false;
     });
 
