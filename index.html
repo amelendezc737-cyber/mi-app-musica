@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseStream - Tu App Musical</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      padding-bottom: 95px;
+    }
+    header {
+      background: #181818;
+      padding: 16px;
+      font-size: 20px;
+      font-weight: bold;
+      border-bottom: 1px solid #282828;
+    }
+    .badge {
+      display: inline-block;
+      background: #1db954;
+      color: #000000;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-left: 8px;
+    }
+    .lista {
+      padding: 16px;
+    }
+    .cancion {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e1e1e;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .cancion small {
+      color: #b3b3b3;
+      display: block;
+    }
+    button {
+      background: #1db954;
+      color: #000000;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #181818;
+      border-top: 1px solid #282828;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .estado {
+      font-size: 13px;
+      color: #1db954;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    PulseStream <span class="badge">MODO PRO ACTIVO</span>
+  </header>
+
+  <div class="lista">
+    <h3>Tu Biblioteca Inicial</h3>
+    <div class="cancion">
+      <div>
+        <strong>Pista de Prueba 01</strong>
+        <small>Audio de demostración • Sin anuncios</small>
+      </div>
+      <button onclick="cargarPista('Pista de Prueba 01', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3')">Reproducir</button>
+    </div>
+    <div class="cancion">
+      <div>
+        <strong>Pista de Prueba 02</strong>
+        <small>Audio de demostración • Calidad alta</small>
+      </div>
+      <button onclick="cargarPista('Pista de Prueba 02', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3')">Reproducir</button>
+    </div>
+  </div>
+
+  <div class="player">
+    <div>
+      <div id="titulo-actual">Ninguna pista seleccionada</div>
+      <div class="estado" id="estado-actual">Listo para reproducir</div>
+    </div>
+    <button onclick="alternarPlay()">Play / Pausa</button>
+  </div>
+
+  <audio id="reproductor"></audio>
+
+  <script>
+    const audio = document.getElementById('reproductor');
+    const tituloEl = document.getElementById('titulo-actual');
+    const estadoEl = document.getElementById('estado-actual');
+
+    function cargarPista(nombre, url) {
+      audio.src = url;
+      audio.play();
+      tituloEl.textContent = nombre;
+      estadoEl.textContent = 'Reproduciendo sin anuncios';
+    }
+
+    function alternarPlay() {
+      if (!audio.src) {
+        estadoEl.textContent = 'Primero elige una pista de la lista';
+        return;
+      }
+      if (audio.paused) {
+        audio.play();
+        estadoEl.textContent = 'Reproduciendo sin anuncios';
+      } else {
+        audio.pause();
+        estadoEl.textContent = 'En pausa';
+      }
+    }
+  </script>
+</body>
+</html>
