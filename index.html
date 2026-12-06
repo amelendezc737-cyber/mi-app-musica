@@ -13,7 +13,7 @@
       font-family: Arial, sans-serif;
       background-color: #121212;
       color: #ffffff;
-      padding-bottom: 220px;
+      padding-bottom: 225px;
     }
     header {
       background: #181818;
@@ -304,7 +304,7 @@
 <body>
   <header>
     <span>PulseStream</span>
-    <span class="badge">PORTADAS + PLAYLISTS</span>
+    <span class="badge">COLA + HISTORIAL + CONTINUA</span>
   </header>
 
   <div class="lista">
@@ -340,6 +340,22 @@
       </div>
       <div id="chips-playlists" class="chips-playlists"></div>
       <div id="contenedor-playlist-activa"></div>
+    </div>
+
+    <div class="seccion-externa">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h4 id="titulo-cola" style="margin:0;">Cola de reproducción (A continuación)</h4>
+        <button class="secundario" id="btn-toggle-cola" onclick="alternarVistaCola()">Ocultar</button>
+      </div>
+      <div id="contenedor-cola"></div>
+    </div>
+
+    <div class="seccion-externa">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h4 style="margin:0;">Escuchado recientemente</h4>
+        <button class="secundario" onclick="limpiarHistorial()">Limpiar</button>
+      </div>
+      <div id="contenedor-historial"></div>
     </div>
 
     <h3>Tu Biblioteca</h3>
@@ -450,6 +466,10 @@
     const audio = document.getElementById('reproductor');
     const contenedor = document.getElementById('contenedor-canciones');
     const contenedorAudius = document.getElementById('contenedor-audius');
+    const contenedorCola = document.getElementById('contenedor-cola');
+    const tituloColaEl = document.getElementById('titulo-cola');
+    const btnToggleCola = document.getElementById('btn-toggle-cola');
+    const contenedorHistorial = document.getElementById('contenedor-historial');
     const inputAudius = document.getElementById('input-audius');
     const estadoAudius = document.getElementById('estado-audius');
     const inputNuevaPlaylist = document.getElementById('input-nueva-playlist');
@@ -483,6 +503,10 @@
     }
     let playlistActivaId = playlists[0]?.id || null;
 
+    let historialReciente = JSON.parse(localStorage.getItem('pulsestream_historial') || '[]');
+    if (!Array.isArray(historialReciente)) historialReciente = [];
+
+    let colaVisible = true;
     let soloFavoritos = false;
     let textoBusqueda = '';
     let indiceActual = -1;
@@ -495,6 +519,99 @@
 
     function guardarPlaylists() {
       localStorage.setItem('pulsestream_playlists', JSON.stringify(playlists));
+    }
+
+    function guardarHistorial() {
+      localStorage.setItem('pulsestream_historial', JSON.stringify(historialReciente));
+    }
+
+    function registrarEnHistorial(pista) {
+      if (!pista || !pista.url) return;
+      historialReciente = historialReciente.filter((item) => item.id !== pista.id && item.url !== pista.url);
+      historialReciente.unshift({
+        id: pista.id,
+        titulo: pista.titulo,
+        artista: pista.artista || 'Artista',
+        detalle: pista.detalle || '',
+        cover: pista.cover || '',
+        url: pista.url
+      });
+      if (historialReciente.length > 10) {
+        historialReciente = historialReciente.slice(0, 10);
+      }
+      guardarHistorial();
+      renderizarHistorial();
+    }
+
+    function limpiarHistorial() {
+      historialReciente = [];
+      guardarHistorial();
+      renderizarHistorial();
+    }
+
+    function renderizarHistorial() {
+      contenedorHistorial.innerHTML = '';
+      if (historialReciente.length === 0) {
+        contenedorHistorial.innerHTML = '<div class="vacio">Aún no has escuchado pistas recientemente.</div>';
+        return;
+      }
+
+      historialReciente.forEach((pista, i) => {
+        const esActiva = pistaActualObj && pistaActualObj.url === pista.url;
+        const fila = document.createElement('div');
+        fila.className = 'cancion' + (esActiva ? ' activa' : '');
+        fila.innerHTML = `
+          <div class="info-pista">
+            ${htmlPortada(pista)}
+            <div class="textos-pista">
+              <strong>${pista.titulo}</strong>
+              <small>${pista.artista || 'Artista'} • Reciente</small>
+            </div>
+          </div>
+          <div class="acciones-pista">
+            <button onclick="reproducirDesdeLista(historialReciente, ${i})">${esActiva && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+          </div>
+        `;
+        contenedorHistorial.appendChild(fila);
+      });
+    }
+
+    function alternarVistaCola() {
+      colaVisible = !colaVisible;
+      btnToggleCola.textContent = colaVisible ? 'Ocultar' : 'Mostrar';
+      renderizarCola();
+    }
+
+    function renderizarCola() {
+      tituloColaEl.textContent = `Cola de reproducción (${colaActiva.length} pistas)`;
+      if (!colaVisible) {
+        contenedorCola.innerHTML = '';
+        return;
+      }
+      contenedorCola.innerHTML = '';
+      if (!Array.isArray(colaActiva) || colaActiva.length === 0) {
+        contenedorCola.innerHTML = '<div class="vacio">La cola está vacía.</div>';
+        return;
+      }
+
+      colaActiva.forEach((pista, i) => {
+        const esActual = i === indiceActual && pistaActualObj && pistaActualObj.url === pista.url;
+        const fila = document.createElement('div');
+        fila.className = 'cancion' + (esActual ? ' activa' : '');
+        fila.innerHTML = `
+          <div class="info-pista">
+            ${htmlPortada(pista)}
+            <div class="textos-pista">
+              <strong>${i + 1}. ${pista.titulo}</strong>
+              <small>${esActual ? 'Sonando ahora • ' : ''}${pista.artista || 'Artista'}</small>
+            </div>
+          </div>
+          <div class="acciones-pista">
+            <button onclick="reproducirDesdeLista(colaActiva, ${i})">${esActual && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+          </div>
+        `;
+        contenedorCola.appendChild(fila);
+      });
     }
 
     function obtenerIniciales(texto) {
@@ -516,11 +633,13 @@
     }
 
     function renderizarPortadaPlayer(pista) {
+      const actualImg = document.getElementById('portada-player');
+      if (!actualImg) return;
       const iniciales = obtenerIniciales(pista?.titulo || pista?.artista || 'PS');
       if (pista && pista.cover) {
-        portadaPlayerEl.outerHTML = `<img id="portada-player" src="${pista.cover}" alt="Portada" class="portada-grande" onerror="this.outerHTML='<div id=\\'portada-player\\' class=\\'portada-grande\\'>${iniciales}</div>'" />`;
+        actualImg.outerHTML = `<img id="portada-player" src="${pista.cover}" alt="Portada" class="portada-grande" onerror="this.outerHTML='<div id=\\'portada-player\\' class=\\'portada-grande\\'>${iniciales}</div>'" />`;
       } else {
-        portadaPlayerEl.outerHTML = `<div id="portada-player" class="portada-grande">${iniciales}</div>`;
+        actualImg.outerHTML = `<div id="portada-player" class="portada-grande">${iniciales}</div>`;
       }
     }
 
@@ -693,7 +812,7 @@
         return;
       }
 
-      estadoAudius.textContent = `Mostrando ${resultadosAudius.length} pistas completas:`;
+      estadoAudius.textContent = `Mostrando ${resultadosAudius.length} pistas completas (reproducción continua lista):`;
       renderizarAudius();
     }
 
@@ -720,19 +839,27 @@
       });
     }
 
+    function refrescarVistas() {
+      renderizarLista();
+      renderizarAudius();
+      renderizarPlaylists();
+      renderizarCola();
+      renderizarHistorial();
+    }
+
     function reproducirDesdeLista(lista, i) {
       if (!Array.isArray(lista) || i < 0 || i >= lista.length) return;
       const pistaElegida = lista[i];
-      if (pistaActualObj && pistaActualObj.id === pistaElegida.id && audio.src) {
+      if (pistaActualObj && pistaActualObj.url === pistaElegida.url && audio.src && colaActiva === lista && indiceActual === i) {
         alternarPlay();
         return;
       }
-      colaActiva = lista;
+      colaActiva = [...lista];
       indiceActual = i;
       pistaActualObj = pistaElegida;
       audio.src = pistaElegida.url;
       audio.playbackRate = Number(selectVelocidad.value);
-      audio.play();
+      audio.play().catch(() => {});
 
       renderizarPortadaPlayer(pistaElegida);
       tituloEl.innerHTML = `<strong>${pistaElegida.titulo}</strong>`;
@@ -740,10 +867,9 @@
       estadoEl.textContent = 'Reproduciendo sin anuncios';
       btnPlay.textContent = 'Pausa';
 
+      registrarEnHistorial(pistaElegida);
       actualizarMediaSession(pistaElegida);
-      renderizarLista();
-      renderizarAudius();
-      renderizarPlaylists();
+      refrescarVistas();
     }
 
     function actualizarMediaSession(pista) {
@@ -783,9 +909,7 @@
             audio.pause();
             estadoEl.textContent = 'Pausado por temporizador';
             btnPlay.textContent = 'Play';
-            renderizarLista();
-            renderizarAudius();
-            renderizarPlaylists();
+            refrescarVistas();
           }
           return;
         }
@@ -899,7 +1023,7 @@
       }
       if (audio.paused) {
         audio.playbackRate = Number(selectVelocidad.value);
-        audio.play();
+        audio.play().catch(() => {});
         estadoEl.textContent = 'Reproduciendo sin anuncios';
         btnPlay.textContent = 'Pausa';
       } else {
@@ -907,9 +1031,7 @@
         estadoEl.textContent = 'En pausa';
         btnPlay.textContent = 'Play';
       }
-      renderizarLista();
-      renderizarAudius();
-      renderizarPlaylists();
+      refrescarVistas();
     }
 
     function pistaAnterior() {
@@ -926,7 +1048,7 @@
       if (colaActiva.length === 0) return;
       if (!manual && repetir) {
         audio.currentTime = 0;
-        audio.play();
+        audio.play().catch(() => {});
         return;
       }
       if (aleatorio && colaActiva.length > 1) {
@@ -981,6 +1103,8 @@
     });
 
     renderizarPlaylists();
+    renderizarCola();
+    renderizarHistorial();
     renderizarLista();
   </script>
 </body>
