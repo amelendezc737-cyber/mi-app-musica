@@ -13,7 +13,7 @@
       font-family: Arial, sans-serif;
       background-color: #121212;
       color: #ffffff;
-      padding-bottom: 145px;
+      padding-bottom: 165px;
     }
     header {
       background: #181818;
@@ -38,11 +38,30 @@
       max-width: 720px;
       margin: 0 auto;
     }
+    .barra-biblioteca {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .buscador {
+      flex: 1;
+      min-width: 180px;
+      padding: 9px 12px;
+      border-radius: 20px;
+      border: 1px solid #333333;
+      background: #1e1e1e;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .buscador::placeholder {
+      color: #9e9e9e;
+    }
     .cancion {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background: #1e1e1e;
       padding: 12px 14px;
       border-radius: 8px;
@@ -58,24 +77,41 @@
       display: block;
       margin-top: 3px;
     }
+    .acciones-pista {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     button {
       background: #1db954;
       color: #000000;
       border: none;
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 20px;
       font-weight: bold;
       cursor: pointer;
+      font-size: 13px;
     }
     button.secundario {
       background: #2a2a2a;
       color: #ffffff;
-      padding: 8px 11px;
-      font-size: 14px;
+      padding: 8px 10px;
+      font-size: 12px;
     }
     button.activo {
       background: #1db954;
       color: #000000;
+    }
+    button.favorito-activo {
+      background: #ff4d6d;
+      color: #ffffff;
+    }
+    .vacio {
+      background: #181818;
+      padding: 18px;
+      border-radius: 8px;
+      color: #b3b3b3;
+      text-align: center;
     }
     .player {
       position: fixed;
@@ -84,13 +120,12 @@
       right: 0;
       background: #181818;
       border-top: 1px solid #282828;
-      padding: 10px 16px 14px;
+      padding: 10px 14px 14px;
     }
     .player-top {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      gap: 8px;
       margin-bottom: 8px;
     }
     .estado {
@@ -101,8 +136,10 @@
     .controles {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
       flex-wrap: wrap;
+      width: 100%;
     }
     .progreso-fila {
       display: flex;
@@ -121,11 +158,25 @@
 <body>
   <header>
     <span>PulseStream</span>
-    <span class="badge">BLOQUE 1 • PRO</span>
+    <span class="badge">BLOQUE 2 • PRO</span>
   </header>
 
   <div class="lista">
-    <h3>Tu Biblioteca Inicial</h3>
+    <h3>Tu Biblioteca</h3>
+
+    <div class="barra-biblioteca">
+      <input
+        type="text"
+        id="input-busqueda"
+        class="buscador"
+        placeholder="Buscar pista o detalle..."
+        oninput="actualizarFiltro()"
+      />
+      <button class="secundario" id="btn-solo-favs" onclick="alternarSoloFavoritos()">
+        Favoritos
+      </button>
+    </div>
+
     <div id="contenedor-canciones"></div>
   </div>
 
@@ -136,11 +187,11 @@
         <div class="estado" id="estado-actual">Listo para reproducir</div>
       </div>
       <div class="controles">
-        <button class="secundario" id="btn-shuffle" onclick="alternarShuffle()" title="Aleatorio">🔀</button>
-        <button class="secundario" onclick="pistaAnterior()" title="Anterior">⏮</button>
+        <button class="secundario" id="btn-shuffle" onclick="alternarShuffle()">Aleat</button>
+        <button class="secundario" id="btn-prev" onclick="pistaAnterior()">Ant</button>
         <button id="btn-play" onclick="alternarPlay()">Play</button>
-        <button class="secundario" onclick="siguientePista(true)" title="Siguiente">⏭</button>
-        <button class="secundario" id="btn-repeat" onclick="alternarRepeat()" title="Repetir">🔁</button>
+        <button class="secundario" id="btn-next" onclick="siguientePista(true)">Sig</button>
+        <button class="secundario" id="btn-repeat" onclick="alternarRepeat()">Rep</button>
       </div>
     </div>
 
@@ -156,16 +207,19 @@
   <script>
     const canciones = [
       {
+        id: 'pista-1',
         titulo: 'Pista de Prueba 01',
         detalle: 'Audio de demostración • Sin anuncios',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
       },
       {
+        id: 'pista-2',
         titulo: 'Pista de Prueba 02',
         detalle: 'Audio de demostración • Calidad alta',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
       },
       {
+        id: 'pista-3',
         titulo: 'Pista de Prueba 03',
         detalle: 'Audio de demostración • Reproducción continua',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
@@ -179,14 +233,48 @@
     const btnPlay = document.getElementById('btn-play');
     const btnShuffle = document.getElementById('btn-shuffle');
     const btnRepeat = document.getElementById('btn-repeat');
+    const btnSoloFavs = document.getElementById('btn-solo-favs');
+    const inputBusqueda = document.getElementById('input-busqueda');
     const barra = document.getElementById('barra-progreso');
     const tiempoActualEl = document.getElementById('tiempo-actual');
     const tiempoTotalEl = document.getElementById('tiempo-total');
 
+    let favoritos = JSON.parse(localStorage.getItem('pulsestream_favs') || '[]');
+    let soloFavoritos = false;
+    let textoBusqueda = '';
     let indiceActual = -1;
     let aleatorio = false;
     let repetir = false;
     let arrastrandoBarra = false;
+
+    function guardarFavoritos() {
+      localStorage.setItem('pulsestream_favs', JSON.stringify(favoritos));
+    }
+
+    function esFavorito(id) {
+      return favoritos.includes(id);
+    }
+
+    function alternarFavorito(id) {
+      if (esFavorito(id)) {
+        favoritos = favoritos.filter((item) => item !== id);
+      } else {
+        favoritos.push(id);
+      }
+      guardarFavoritos();
+      renderizarLista();
+    }
+
+    function actualizarFiltro() {
+      textoBusqueda = inputBusqueda.value.trim().toLowerCase();
+      renderizarLista();
+    }
+
+    function alternarSoloFavoritos() {
+      soloFavoritos = !soloFavoritos;
+      btnSoloFavs.classList.toggle('activo', soloFavoritos);
+      renderizarLista();
+    }
 
     function formatearTiempo(seg) {
       if (!Number.isFinite(seg) || seg < 0) return '0:00';
@@ -197,7 +285,25 @@
 
     function renderizarLista() {
       contenedor.innerHTML = '';
-      canciones.forEach((c, i) => {
+
+      const filtradas = canciones
+        .map((c, i) => ({ cancion: c, indiceReal: i }))
+        .filter(({ cancion }) => {
+          const coincideTexto =
+            !textoBusqueda ||
+            cancion.titulo.toLowerCase().includes(textoBusqueda) ||
+            cancion.detalle.toLowerCase().includes(textoBusqueda);
+          const coincideFav = !soloFavoritos || esFavorito(cancion.id);
+          return coincideTexto && coincideFav;
+        });
+
+      if (filtradas.length === 0) {
+        contenedor.innerHTML = '<div class="vacio">No hay pistas que coincidan con tu filtro.</div>';
+        return;
+      }
+
+      filtradas.forEach(({ cancion: c, indiceReal: i }) => {
+        const fav = esFavorito(c.id);
         const fila = document.createElement('div');
         fila.className = 'cancion' + (i === indiceActual ? ' activa' : '');
         fila.innerHTML = `
@@ -205,7 +311,14 @@
             <strong>${c.titulo}</strong>
             <small>${c.detalle}</small>
           </div>
-          <button onclick="reproducirIndice(${i})">${i === indiceActual && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+          <div class="acciones-pista">
+            <button
+              class="secundario ${fav ? 'favorito-activo' : ''}"
+              onclick="alternarFavorito('${c.id}')"
+              title="Me gusta"
+            >${fav ? '♥' : '♡'}</button>
+            <button onclick="reproducirIndice(${i})">${i === indiceActual && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+          </div>
         `;
         contenedor.appendChild(fila);
       });
