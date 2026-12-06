@@ -70,6 +70,18 @@
       margin-bottom: 14px;
       font-size: 12px;
     }
+    .seccion-externa {
+      background: #181818;
+      border: 1px solid #282828;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .seccion-externa h4 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: #1db954;
+    }
     select {
       background: #2a2a2a;
       color: #ffffff;
@@ -196,10 +208,28 @@
 <body>
   <header>
     <span>PulseStream</span>
-    <span class="badge">BLOQUE 3 • PRO</span>
+    <span class="badge">AUDIUS + PRO</span>
   </header>
 
   <div class="lista">
+    <div class="seccion-externa">
+      <h4>Explorar en Audius (catálogo externo)</h4>
+      <div class="barra-biblioteca" style="margin-bottom: 8px;">
+        <input
+          type="text"
+          id="input-audius"
+          class="buscador"
+          placeholder="Escribe canción, artista o género en Audius..."
+          onkeydown="if(event.key==='Enter') buscarEnAudius()"
+        />
+        <button onclick="buscarEnAudius()">Buscar</button>
+      </div>
+      <div id="estado-audius" style="font-size: 12px; color: #b3b3b3; margin-bottom: 8px;">
+        Busca una pista para cargar resultados reales de Audius.
+      </div>
+      <div id="contenedor-audius"></div>
+    </div>
+
     <h3>Tu Biblioteca</h3>
 
     <div class="barra-biblioteca">
@@ -207,7 +237,7 @@
         type="text"
         id="input-busqueda"
         class="buscador"
-        placeholder="Buscar pista o detalle..."
+        placeholder="Filtrar tu biblioteca..."
         oninput="actualizarFiltro()"
       />
       <button class="secundario" id="btn-solo-favs" onclick="alternarSoloFavoritos()">
@@ -271,7 +301,7 @@
   <audio id="reproductor"></audio>
 
   <script>
-    const canciones = [
+    const bibliotecaInicial = [
       {
         id: 'pista-1',
         titulo: 'Pista de Prueba 01',
@@ -292,8 +322,14 @@
       }
     ];
 
+    let resultadosAudius = [];
+    let colaActiva = [...bibliotecaInicial];
+
     const audio = document.getElementById('reproductor');
     const contenedor = document.getElementById('contenedor-canciones');
+    const contenedorAudius = document.getElementById('contenedor-audius');
+    const inputAudius = document.getElementById('input-audius');
+    const estadoAudius = document.getElementById('estado-audius');
     const tituloEl = document.getElementById('titulo-actual');
     const estadoEl = document.getElementById('estado-actual');
     const btnPlay = document.getElementById('btn-play');
@@ -314,18 +350,93 @@
     let soloFavoritos = false;
     let textoBusqueda = '';
     let indiceActual = -1;
+    let pistaActualObj = null;
     let aleatorio = false;
     let repetir = false;
     let arrastrandoBarra = false;
     let intervaloTimer = null;
     let segundosRestantesTimer = 0;
 
+    async function buscarEnAudius() {
+      const consulta = inputAudius.value.trim();
+      if (!consulta) {
+        estadoAudius.textContent = 'Escribe un término antes de buscar.';
+        return;
+      }
+      estadoAudius.textContent = 'Buscando en Audius...';
+      contenedorAudius.innerHTML = '';
+
+      try {
+        const endpoint = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(consulta)}&app_name=PulseStream`;
+        const resp = await fetch(endpoint);
+        const json = await resp.json();
+        const tracks = Array.isArray(json.data) ? json.data.slice(0, 8) : [];
+
+        resultadosAudius = tracks.map((t) => ({
+          id: `audius-${t.id}`,
+          titulo: t.title || 'Sin título',
+          detalle: `${t.user?.name || 'Artista Audius'} • Audius`,
+          url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=PulseStream`
+        }));
+
+        if (resultadosAudius.length === 0) {
+          estadoAudius.textContent = 'No se encontraron pistas en Audius para esa búsqueda.';
+          return;
+        }
+
+        estadoAudius.textContent = `Mostrando ${resultadosAudius.length} resultados de Audius:`;
+        renderizarAudius();
+      } catch (err) {
+        estadoAudius.textContent = 'Error al consultar Audius. Revisa tu conexión e intenta de nuevo.';
+      }
+    }
+
+    function renderizarAudius() {
+      contenedorAudius.innerHTML = '';
+      resultadosAudius.forEach((pista, i) => {
+        const activa = pistaActualObj && pistaActualObj.id === pista.id && !audio.paused;
+        const fila = document.createElement('div');
+        fila.className = 'cancion' + (pistaActualObj && pistaActualObj.id === pista.id ? ' activa' : '');
+        fila.innerHTML = `
+          <div>
+            <strong>${pista.titulo}</strong>
+            <small>${pista.detalle}</small>
+          </div>
+          <div class="acciones-pista">
+            <button onclick="reproducirDesdeLista(resultadosAudius, ${i})">${activa ? 'Pausar' : 'Reproducir'}</button>
+          </div>
+        `;
+        contenedorAudius.appendChild(fila);
+      });
+    }
+
+    function reproducirDesdeLista(lista, i) {
+      if (!Array.isArray(lista) || i < 0 || i >= lista.length) return;
+      const pistaElegida = lista[i];
+      if (pistaActualObj && pistaActualObj.id === pistaElegida.id && audio.src) {
+        alternarPlay();
+        return;
+      }
+      colaActiva = lista;
+      indiceActual = i;
+      pistaActualObj = pistaElegida;
+      audio.src = pistaElegida.url;
+      audio.playbackRate = Number(selectVelocidad.value);
+      audio.play();
+      tituloEl.innerHTML = `<strong>${pistaElegida.titulo}</strong>`;
+      estadoEl.textContent = 'Reproduciendo sin anuncios';
+      btnPlay.textContent = 'Pausa';
+      actualizarMediaSession(pistaElegida);
+      renderizarLista();
+      renderizarAudius();
+    }
+
     function actualizarMediaSession(pista) {
       if ('mediaSession' in navigator && pista) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: pista.titulo,
-          artist: 'PulseStream Pro',
-          album: 'Tu Biblioteca'
+          artist: pista.detalle || 'PulseStream Pro',
+          album: 'PulseStream'
         });
         navigator.mediaSession.setActionHandler('play', () => alternarPlay());
         navigator.mediaSession.setActionHandler('pause', () => alternarPlay());
@@ -356,6 +467,7 @@
             estadoEl.textContent = 'Pausado por temporizador';
             btnPlay.textContent = 'Play';
             renderizarLista();
+            renderizarAudius();
           }
           return;
         }
@@ -418,7 +530,7 @@
     function renderizarLista() {
       contenedor.innerHTML = '';
 
-      const filtradas = canciones
+      const filtradas = bibliotecaInicial
         .map((c, i) => ({ cancion: c, indiceReal: i }))
         .filter(({ cancion }) => {
           const coincideTexto =
@@ -436,8 +548,9 @@
 
       filtradas.forEach(({ cancion: c, indiceReal: i }) => {
         const fav = esFavorito(c.id);
+        const esActiva = pistaActualObj && pistaActualObj.id === c.id;
         const fila = document.createElement('div');
-        fila.className = 'cancion' + (i === indiceActual ? ' activa' : '');
+        fila.className = 'cancion' + (esActiva ? ' activa' : '');
         fila.innerHTML = `
           <div>
             <strong>${c.titulo}</strong>
@@ -449,34 +562,16 @@
               onclick="alternarFavorito('${c.id}')"
               title="Me gusta"
             >${fav ? '♥' : '♡'}</button>
-            <button onclick="reproducirIndice(${i})">${i === indiceActual && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+            <button onclick="reproducirDesdeLista(bibliotecaInicial, ${i})">${esActiva && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
           </div>
         `;
         contenedor.appendChild(fila);
       });
     }
 
-    function reproducirIndice(i) {
-      if (i < 0 || i >= canciones.length) return;
-      if (indiceActual === i && audio.src) {
-        alternarPlay();
-        return;
-      }
-      indiceActual = i;
-      const pista = canciones[indiceActual];
-      audio.src = pista.url;
-      audio.playbackRate = Number(selectVelocidad.value);
-      audio.play();
-      tituloEl.innerHTML = `<strong>${pista.titulo}</strong>`;
-      estadoEl.textContent = 'Reproduciendo sin anuncios';
-      btnPlay.textContent = 'Pausa';
-      actualizarMediaSession(pista);
-      renderizarLista();
-    }
-
     function alternarPlay() {
-      if (indiceActual === -1 || !audio.src) {
-        reproducirIndice(0);
+      if (!pistaActualObj || !audio.src) {
+        reproducirDesdeLista(bibliotecaInicial, 0);
         return;
       }
       if (audio.paused) {
@@ -490,35 +585,36 @@
         btnPlay.textContent = 'Play';
       }
       renderizarLista();
+      renderizarAudius();
     }
 
     function pistaAnterior() {
-      if (canciones.length === 0) return;
+      if (colaActiva.length === 0) return;
       if (audio.currentTime > 3) {
         audio.currentTime = 0;
         return;
       }
-      const anterior = indiceActual <= 0 ? canciones.length - 1 : indiceActual - 1;
-      reproducirIndice(anterior);
+      const anterior = indiceActual <= 0 ? colaActiva.length - 1 : indiceActual - 1;
+      reproducirDesdeLista(colaActiva, anterior);
     }
 
     function siguientePista(manual = false) {
-      if (canciones.length === 0) return;
+      if (colaActiva.length === 0) return;
       if (!manual && repetir) {
         audio.currentTime = 0;
         audio.play();
         return;
       }
-      if (aleatorio && canciones.length > 1) {
+      if (aleatorio && colaActiva.length > 1) {
         let azar = indiceActual;
         while (azar === indiceActual) {
-          azar = Math.floor(Math.random() * canciones.length);
+          azar = Math.floor(Math.random() * colaActiva.length);
         }
-        reproducirIndice(azar);
+        reproducirDesdeLista(colaActiva, azar);
         return;
       }
-      const siguiente = indiceActual < canciones.length - 1 ? indiceActual + 1 : 0;
-      reproducirIndice(siguiente);
+      const siguiente = indiceActual < colaActiva.length - 1 ? indiceActual + 1 : 0;
+      reproducirDesdeLista(colaActiva, siguiente);
     }
 
     function alternarShuffle() {
