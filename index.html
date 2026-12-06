@@ -13,7 +13,7 @@
       font-family: Arial, sans-serif;
       background-color: #121212;
       color: #ffffff;
-      padding-bottom: 205px;
+      padding-bottom: 220px;
     }
     header {
       background: #181818;
@@ -36,7 +36,7 @@
     }
     .lista {
       padding: 16px;
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
     }
     .barra-biblioteca {
@@ -82,6 +82,27 @@
       font-size: 14px;
       color: #1db954;
     }
+    .chips-playlists {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: #242424;
+      color: #ffffff;
+      border: 1px solid #333333;
+      padding: 6px 12px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .chip.activa {
+      background: #1db954;
+      color: #000000;
+      border-color: #1db954;
+    }
     select {
       background: #2a2a2a;
       color: #ffffff;
@@ -96,24 +117,76 @@
       align-items: center;
       gap: 10px;
       background: #1e1e1e;
-      padding: 12px 14px;
+      padding: 10px 12px;
       border-radius: 8px;
       margin-bottom: 10px;
       border: 1px solid transparent;
     }
+    .cancion:hover {
+      background: #252525;
+    }
     .cancion.activa {
       border-color: #1db954;
-      background: #232b26;
+      background: #202d24;
+    }
+    .info-pista {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .portada {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #1db954, #14532d);
+      color: #000000;
+      font-weight: bold;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .portada-grande {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #1db954, #1e3a8a);
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .textos-pista {
+      min-width: 0;
+      flex: 1;
+    }
+    .textos-pista strong {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cancion small {
       color: #b3b3b3;
       display: block;
       margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .acciones-pista {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
     }
     button {
       background: #1db954;
@@ -161,8 +234,31 @@
       gap: 8px;
       margin-bottom: 8px;
     }
-    .estado {
+    .ahora-sonando {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ahora-textos {
+      min-width: 0;
+      flex: 1;
+    }
+    #titulo-actual {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #artista-actual {
       font-size: 12px;
+      color: #b3b3b3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .estado {
+      font-size: 11px;
       color: #1db954;
       margin-top: 2px;
     }
@@ -208,7 +304,7 @@
 <body>
   <header>
     <span>PulseStream</span>
-    <span class="badge">PISTAS COMPLETAS • PRO</span>
+    <span class="badge">PORTADAS + PLAYLISTS</span>
   </header>
 
   <div class="lista">
@@ -228,6 +324,22 @@
         Busca una pista para cargar resultados completos.
       </div>
       <div id="contenedor-audius"></div>
+    </div>
+
+    <div class="seccion-externa">
+      <h4>Tus Playlists</h4>
+      <div class="barra-biblioteca" style="margin-bottom: 10px;">
+        <input
+          type="text"
+          id="input-nueva-playlist"
+          class="buscador"
+          placeholder="Nueva playlist (ej. Entreno, Chill)..."
+          onkeydown="if(event.key==='Enter') crearPlaylist()"
+        />
+        <button onclick="crearPlaylist()">+ Crear</button>
+      </div>
+      <div id="chips-playlists" class="chips-playlists"></div>
+      <div id="contenedor-playlist-activa"></div>
     </div>
 
     <h3>Tu Biblioteca</h3>
@@ -270,9 +382,13 @@
 
   <div class="player">
     <div class="player-top">
-      <div>
-        <div id="titulo-actual"><strong>Ninguna pista seleccionada</strong></div>
-        <div class="estado" id="estado-actual">Listo para reproducir</div>
+      <div class="ahora-sonando">
+        <div id="portada-player" class="portada-grande">PS</div>
+        <div class="ahora-textos">
+          <div id="titulo-actual"><strong>Ninguna pista seleccionada</strong></div>
+          <div id="artista-actual">Selecciona una canción para empezar</div>
+          <div class="estado" id="estado-actual">Listo para reproducir</div>
+        </div>
       </div>
       <div class="controles">
         <button class="secundario" id="btn-shuffle" onclick="alternarShuffle()">Aleat</button>
@@ -305,19 +421,25 @@
       {
         id: 'pista-1',
         titulo: 'Pista de Prueba 01',
+        artista: 'PulseStream Demo',
         detalle: 'Audio de demostración • Sin anuncios',
+        cover: '',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
       },
       {
         id: 'pista-2',
         titulo: 'Pista de Prueba 02',
+        artista: 'PulseStream Demo',
         detalle: 'Audio de demostración • Calidad alta',
+        cover: '',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
       },
       {
         id: 'pista-3',
         titulo: 'Pista de Prueba 03',
+        artista: 'PulseStream Demo',
         detalle: 'Audio de demostración • Reproducción continua',
+        cover: '',
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
       }
     ];
@@ -330,7 +452,12 @@
     const contenedorAudius = document.getElementById('contenedor-audius');
     const inputAudius = document.getElementById('input-audius');
     const estadoAudius = document.getElementById('estado-audius');
+    const inputNuevaPlaylist = document.getElementById('input-nueva-playlist');
+    const chipsPlaylistsEl = document.getElementById('chips-playlists');
+    const contenedorPlaylistActiva = document.getElementById('contenedor-playlist-activa');
+    const portadaPlayerEl = document.getElementById('portada-player');
     const tituloEl = document.getElementById('titulo-actual');
+    const artistaEl = document.getElementById('artista-actual');
     const estadoEl = document.getElementById('estado-actual');
     const btnPlay = document.getElementById('btn-play');
     const btnShuffle = document.getElementById('btn-shuffle');
@@ -347,6 +474,15 @@
     const selectVelocidad = document.getElementById('select-velocidad');
 
     let favoritos = JSON.parse(localStorage.getItem('pulsestream_favs') || '[]');
+    let playlists = JSON.parse(localStorage.getItem('pulsestream_playlists') || '[]');
+    if (!Array.isArray(playlists) || playlists.length === 0) {
+      playlists = [
+        { id: 'pl-favoritas', nombre: 'Mis Favoritas', pistas: [] }
+      ];
+      guardarPlaylists();
+    }
+    let playlistActivaId = playlists[0]?.id || null;
+
     let soloFavoritos = false;
     let textoBusqueda = '';
     let indiceActual = -1;
@@ -356,6 +492,135 @@
     let arrastrandoBarra = false;
     let intervaloTimer = null;
     let segundosRestantesTimer = 0;
+
+    function guardarPlaylists() {
+      localStorage.setItem('pulsestream_playlists', JSON.stringify(playlists));
+    }
+
+    function obtenerIniciales(texto) {
+      const limpio = (texto || 'PS').trim();
+      const partes = limpio.split(/\s+/);
+      if (partes.length >= 2) {
+        return (partes[0][0] + partes[1][0]).toUpperCase();
+      }
+      return limpio.slice(0, 2).toUpperCase();
+    }
+
+    function htmlPortada(pista, grande = false) {
+      const clase = grande ? 'portada-grande' : 'portada';
+      const iniciales = obtenerIniciales(pista?.titulo || pista?.artista || 'PS');
+      if (pista && pista.cover) {
+        return `<img src="${pista.cover}" alt="${pista.titulo || 'Portada'}" class="${clase}" onerror="this.outerHTML='<div class=\\'${clase}\\'>${iniciales}</div>'" />`;
+      }
+      return `<div class="${clase}">${iniciales}</div>`;
+    }
+
+    function renderizarPortadaPlayer(pista) {
+      const iniciales = obtenerIniciales(pista?.titulo || pista?.artista || 'PS');
+      if (pista && pista.cover) {
+        portadaPlayerEl.outerHTML = `<img id="portada-player" src="${pista.cover}" alt="Portada" class="portada-grande" onerror="this.outerHTML='<div id=\\'portada-player\\' class=\\'portada-grande\\'>${iniciales}</div>'" />`;
+      } else {
+        portadaPlayerEl.outerHTML = `<div id="portada-player" class="portada-grande">${iniciales}</div>`;
+      }
+    }
+
+    function crearPlaylist() {
+      const nombre = inputNuevaPlaylist.value.trim();
+      if (!nombre) return;
+      const nueva = {
+        id: 'pl-' + Date.now(),
+        nombre,
+        pistas: []
+      };
+      playlists.push(nueva);
+      playlistActivaId = nueva.id;
+      inputNuevaPlaylist.value = '';
+      guardarPlaylists();
+      renderizarPlaylists();
+    }
+
+    function seleccionarPlaylist(id) {
+      playlistActivaId = id;
+      renderizarPlaylists();
+    }
+
+    function agregarAPistalistConSelector(pista) {
+      if (playlists.length === 0) {
+        alert('Crea primero una playlist.');
+        return;
+      }
+      const opciones = playlists
+        .map((pl, idx) => `${idx + 1}. ${pl.nombre} (${pl.pistas.length})`)
+        .join('\n');
+      const respuesta = prompt(`Elige el número de playlist para "${pista.titulo}":\n${opciones}`, '1');
+      if (!respuesta) return;
+      const indice = Number(respuesta.trim()) - 1;
+      if (Number.isNaN(indice) || indice < 0 || indice >= playlists.length) return;
+
+      const pl = playlists[indice];
+      const yaExiste = pl.pistas.some((item) => item.id === pista.id || item.url === pista.url);
+      if (!yaExiste) {
+        pl.pistas.push({
+          id: pista.id,
+          titulo: pista.titulo,
+          artista: pista.artista || 'Artista',
+          detalle: pista.detalle || '',
+          cover: pista.cover || '',
+          url: pista.url
+        });
+        guardarPlaylists();
+        playlistActivaId = pl.id;
+        renderizarPlaylists();
+      }
+    }
+
+    function quitarDePlaylist(playlistId, pistaId) {
+      const pl = playlists.find((x) => x.id === playlistId);
+      if (!pl) return;
+      pl.pistas = pl.pistas.filter((p) => p.id !== pistaId);
+      guardarPlaylists();
+      renderizarPlaylists();
+    }
+
+    function renderizarPlaylists() {
+      chipsPlaylistsEl.innerHTML = '';
+      playlists.forEach((pl) => {
+        const chip = document.createElement('button');
+        chip.className = 'chip' + (pl.id === playlistActivaId ? ' activa' : '');
+        chip.textContent = `${pl.nombre} (${pl.pistas.length})`;
+        chip.onclick = () => seleccionarPlaylist(pl.id);
+        chipsPlaylistsEl.appendChild(chip);
+      });
+
+      const activa = playlists.find((x) => x.id === playlistActivaId) || playlists[0];
+      contenedorPlaylistActiva.innerHTML = '';
+      if (!activa) return;
+
+      if (activa.pistas.length === 0) {
+        contenedorPlaylistActiva.innerHTML = `<div class="vacio">"${activa.nombre}" está vacía. Usa "+ Lista" en cualquier canción para añadirla.</div>`;
+        return;
+      }
+
+      activa.pistas.forEach((pista, i) => {
+        const esActiva = pistaActualObj && pistaActualObj.id === pista.id;
+        const fila = document.createElement('div');
+        fila.className = 'cancion' + (esActiva ? ' activa' : '');
+        fila.innerHTML = `
+          <div class="info-pista">
+            ${htmlPortada(pista)}
+            <div class="textos-pista">
+              <strong>${pista.titulo}</strong>
+              <small>${pista.artista || 'Artista'} • ${activa.nombre}</small>
+            </div>
+          </div>
+          <div class="acciones-pista">
+            <button onclick="reproducirDesdeLista(playlists.find(x=>x.id==='${activa.id}').pistas, ${i})">${esActiva && !audio.paused ? 'Pausar' : 'Reproducir'}</button>
+            <button class="secundario" onclick="quitarDePlaylist('${activa.id}', '${pista.id}')" title="Quitar">✕</button>
+          </div>
+        `;
+        contenedorPlaylistActiva.appendChild(fila);
+      });
+    }
 
     async function buscarEnAudius() {
       const consulta = inputAudius.value.trim();
@@ -368,7 +633,6 @@
 
       let combinados = [];
 
-      // 1. Audius (pistas completas de artistas en la plataforma)
       try {
         const urlAudius = `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(consulta)}&app_name=PulseStream`;
         const resp = await fetch(urlAudius);
@@ -376,18 +640,23 @@
         const tracks = Array.isArray(json.data) ? json.data.slice(0, 20) : [];
 
         combinados = combinados.concat(
-          tracks.map((t) => ({
-            id: `audius-${t.id}`,
-            titulo: t.title || 'Sin título',
-            detalle: `${t.user?.name || 'Artista'} • Audius (pista completa)`,
-            url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=PulseStream`
-          }))
+          tracks.map((t) => {
+            const artista = t.user?.name || 'Artista';
+            const cover = t.artwork?.['150x150'] || t.artwork?.['480x480'] || '';
+            return {
+              id: `audius-${t.id}`,
+              titulo: t.title || 'Sin título',
+              artista,
+              detalle: `${artista} • Audius (pista completa)`,
+              cover,
+              url: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=PulseStream`
+            };
+          })
         );
       } catch (err) {
         // Continúa con Internet Archive si Audius falla
       }
 
-      // 2. Internet Archive (grabaciones y audio completo abierto)
       try {
         const urlArchive = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(consulta + ' AND mediatype:audio')}&fl[]=identifier,title,creator&rows=10&page=1&output=json`;
         const respAr = await fetch(urlArchive);
@@ -402,16 +671,19 @@
           const mp3 = files.find((f) => typeof f.name === 'string' && f.name.toLowerCase().endsWith('.mp3'));
 
           if (mp3) {
+            const artista = doc.creator || 'Internet Archive';
             combinados.push({
               id: `ia-${doc.identifier}-${mp3.name}`,
               titulo: doc.title || mp3.name,
-              detalle: `${doc.creator || 'Internet Archive'} • Audio completo`,
+              artista,
+              detalle: `${artista} • Audio completo`,
+              cover: `https://archive.org/services/img/${encodeURIComponent(doc.identifier)}`,
               url: `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${encodeURIComponent(mp3.name)}`
             });
           }
         }
       } catch (err) {
-        // Si Internet Archive tarda o falla, se conservan los resultados de Audius
+        // Si Internet Archive falla, conserva resultados de Audius
       }
 
       resultadosAudius = combinados;
@@ -432,11 +704,15 @@
         const fila = document.createElement('div');
         fila.className = 'cancion' + (pistaActualObj && pistaActualObj.id === pista.id ? ' activa' : '');
         fila.innerHTML = `
-          <div>
-            <strong>${pista.titulo}</strong>
-            <small>${pista.detalle}</small>
+          <div class="info-pista">
+            ${htmlPortada(pista)}
+            <div class="textos-pista">
+              <strong>${pista.titulo}</strong>
+              <small>${pista.detalle}</small>
+            </div>
           </div>
           <div class="acciones-pista">
+            <button class="secundario" onclick="agregarAPistalistConSelector(resultadosAudius[${i}])" title="Añadir a playlist">+ Lista</button>
             <button onclick="reproducirDesdeLista(resultadosAudius, ${i})">${activa ? 'Pausar' : 'Reproducir'}</button>
           </div>
         `;
@@ -457,20 +733,27 @@
       audio.src = pistaElegida.url;
       audio.playbackRate = Number(selectVelocidad.value);
       audio.play();
+
+      renderizarPortadaPlayer(pistaElegida);
       tituloEl.innerHTML = `<strong>${pistaElegida.titulo}</strong>`;
+      artistaEl.textContent = pistaElegida.artista || pistaElegida.detalle || 'Artista';
       estadoEl.textContent = 'Reproduciendo sin anuncios';
       btnPlay.textContent = 'Pausa';
+
       actualizarMediaSession(pistaElegida);
       renderizarLista();
       renderizarAudius();
+      renderizarPlaylists();
     }
 
     function actualizarMediaSession(pista) {
       if ('mediaSession' in navigator && pista) {
+        const artwork = pista.cover ? [{ src: pista.cover, sizes: '150x150', type: 'image/jpeg' }] : [];
         navigator.mediaSession.metadata = new MediaMetadata({
           title: pista.titulo,
-          artist: pista.detalle || 'PulseStream Pro',
-          album: 'PulseStream'
+          artist: pista.artista || pista.detalle || 'PulseStream Pro',
+          album: 'PulseStream',
+          artwork
         });
         navigator.mediaSession.setActionHandler('play', () => alternarPlay());
         navigator.mediaSession.setActionHandler('pause', () => alternarPlay());
@@ -502,6 +785,7 @@
             btnPlay.textContent = 'Play';
             renderizarLista();
             renderizarAudius();
+            renderizarPlaylists();
           }
           return;
         }
@@ -570,6 +854,7 @@
           const coincideTexto =
             !textoBusqueda ||
             cancion.titulo.toLowerCase().includes(textoBusqueda) ||
+            cancion.artista.toLowerCase().includes(textoBusqueda) ||
             cancion.detalle.toLowerCase().includes(textoBusqueda);
           const coincideFav = !soloFavoritos || esFavorito(cancion.id);
           return coincideTexto && coincideFav;
@@ -586,11 +871,15 @@
         const fila = document.createElement('div');
         fila.className = 'cancion' + (esActiva ? ' activa' : '');
         fila.innerHTML = `
-          <div>
-            <strong>${c.titulo}</strong>
-            <small>${c.detalle}</small>
+          <div class="info-pista">
+            ${htmlPortada(c)}
+            <div class="textos-pista">
+              <strong>${c.titulo}</strong>
+              <small>${c.detalle}</small>
+            </div>
           </div>
           <div class="acciones-pista">
+            <button class="secundario" onclick="agregarAPistalistConSelector(bibliotecaInicial[${i}])" title="Añadir a playlist">+ Lista</button>
             <button
               class="secundario ${fav ? 'favorito-activo' : ''}"
               onclick="alternarFavorito('${c.id}')"
@@ -620,6 +909,7 @@
       }
       renderizarLista();
       renderizarAudius();
+      renderizarPlaylists();
     }
 
     function pistaAnterior() {
@@ -690,6 +980,7 @@
       siguientePista(false);
     });
 
+    renderizarPlaylists();
     renderizarLista();
   </script>
 </body>
